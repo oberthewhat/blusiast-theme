@@ -278,6 +278,8 @@ $active_tab   = sanitize_key( $_GET['tab'] ?? ( $is_logged_in ? 'dashboard' : 'l
                     </div>
                     <?php endif; ?>
 
+                    <?php if ( function_exists( 'blusiast_portal_saved_events_card' ) ) blusiast_portal_saved_events_card( 3 ); ?>
+
                     <div class="portal-card">
                         <div class="portal-card__title"><span class="portal-card__title-dot"></span> Quick Links</div>
                         <div style="display:flex;flex-wrap:wrap;gap:10px;">
@@ -330,6 +332,8 @@ $active_tab   = sanitize_key( $_GET['tab'] ?? ( $is_logged_in ? 'dashboard' : 'l
                             <p class="bl-body-md">No upcoming events. <a href="<?php echo esc_url( get_post_type_archive_link('bl_event') ); ?>" style="color:var(--red);">Browse events →</a></p>
                         <?php endif; ?>
                     </div>
+
+                    <?php if ( function_exists( 'blusiast_portal_saved_events_card' ) ) blusiast_portal_saved_events_card(); ?>
 
                     <?php if ( $past ) : ?>
                     <div class="portal-card">

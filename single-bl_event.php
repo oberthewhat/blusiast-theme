@@ -80,6 +80,7 @@ $btn_label  = $is_free ? 'Agree & Register Free' : 'Agree & Continue to Payment'
                 <span class="bl-badge bl-badge--white">Tickets Coming Soon</span>
             <?php endif; ?>
         </div>
+        <?php if ( function_exists( 'blusiast_interest_button' ) ) blusiast_interest_button( $event_id ); ?>
     </div>
 </div>
 

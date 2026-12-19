@@ -792,17 +792,38 @@ function blusiast_send_event_blast() {
     global $wpdb;
     $table = $wpdb->prefix . 'bl_event_registrations';
 
-    $placeholders = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
-    $query_args   = array_merge( array( $event_id ), $statuses );
-    $rows = $wpdb->get_results(
-        $wpdb->prepare(
-            "SELECT first_name, email FROM $table WHERE event_id = %d AND status IN ($placeholders)",
-            $query_args
-        )
-    );
+    // "interested" isn't a registration status — it pulls from the event interest list
+    $include_interested = in_array( 'interested', $statuses, true );
+    $statuses           = array_values( array_diff( $statuses, array( 'interested' ) ) );
+
+    $rows = array();
+    if ( $statuses ) {
+        $placeholders = implode( ',', array_fill( 0, count( $statuses ), '%s' ) );
+        $query_args   = array_merge( array( $event_id ), $statuses );
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT first_name, email FROM $table WHERE event_id = %d AND status IN ($placeholders)",
+                $query_args
+            )
+        );
+    }
+
+    if ( $include_interested && function_exists( 'blusiast_get_interested_people' ) ) {
+        foreach ( blusiast_get_interested_people( $event_id ) as $p ) {
+            $rows[] = (object) array( 'first_name' => $p->first_name, 'email' => $p->email );
+        }
+    }
+
+    // De-dupe by email so nobody gets the same message twice
+    $unique = array();
+    foreach ( $rows as $row ) {
+        $key = strtolower( trim( (string) $row->email ) );
+        if ( $key && ! isset( $unique[ $key ] ) ) $unique[ $key ] = $row;
+    }
+    $rows = array_values( $unique );
 
     if ( empty( $rows ) ) {
-        wp_send_json_error( array( 'message' => 'No registrants matched the selected statuses.' ) );
+        wp_send_json_error( array( 'message' => 'No one matched the selected groups.' ) );
     }
 
     $event_title = get_the_title( $event_id );
@@ -1348,10 +1369,11 @@ function blusiast_cms_dashboard() {
     global $wpdb;
     $table = $wpdb->prefix . 'bl_event_registrations';
 
-    // Summary stats — use SUM(guest_count) so multi-ticket orders count correctly
-    $total_regs = (int) $wpdb->get_var( "SELECT SUM(guest_count) FROM $table" );
-    $confirmed  = (int) $wpdb->get_var( "SELECT SUM(guest_count) FROM $table WHERE status='confirmed'" );
-    $pending    = (int) $wpdb->get_var( "SELECT SUM(guest_count) FROM $table WHERE status='pending'" );
+    // Summary stat — total members signed up
+    $total_members = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}bl_members" );
+
+    // Per-event "Interested" counts
+    $interest_counts = function_exists( 'blusiast_interest_counts_all' ) ? blusiast_interest_counts_all() : [];
 
     // Per-event counts — sum guest_count per event
     $event_counts = $wpdb->get_results(
@@ -1370,23 +1392,48 @@ function blusiast_cms_dashboard() {
         'orderby'        => 'meta_value',
         'order'          => 'ASC',
     ] );
+
+    // Split into upcoming vs past (an event is past once its end date — or start date — is before today)
+    $today           = current_time( 'Y-m-d' );
+    $upcoming_events = [];
+    $past_events     = [];
+    foreach ( $events as $ev ) {
+        $start = function_exists( 'get_field' ) ? get_field( 'event_date',     $ev->ID ) : '';
+        $end   = function_exists( 'get_field' ) ? get_field( 'event_end_date', $ev->ID ) : '';
+        $last  = $end ?: $start;
+        if ( $last && date( 'Y-m-d', strtotime( $last ) ) < $today ) {
+            $past_events[] = $ev;
+        } else {
+            $upcoming_events[] = $ev;
+        }
+    }
+    $past_events = array_reverse( $past_events ); // most recent past event first
+
+    $sections = [
+        'Upcoming Events' => $upcoming_events,
+        'Past Events'     => $past_events,
+    ];
     ?>
     <div class="bl-crm-wrap">
         <?php blusiast_admin_header( 'Dashboard' ); ?>
         <?php blusiast_admin_tabs( 'blusiast-cms' ); ?>
 
         <div class="bl-stat-row">
-            <div class="bl-stat-card"><div class="bl-stat-label">Total Registrations</div><div class="bl-stat-num bl-stat-num--red"><?php echo $total_regs; ?></div></div>
-            <div class="bl-stat-card"><div class="bl-stat-label">Confirmed</div><div class="bl-stat-num"><?php echo $confirmed; ?></div></div>
-            <div class="bl-stat-card"><div class="bl-stat-label">Pending</div><div class="bl-stat-num"><?php echo $pending; ?></div></div>
-            <div class="bl-stat-card"><div class="bl-stat-label">Active Events</div><div class="bl-stat-num"><?php echo count( $events ); ?></div></div>
+            <div class="bl-stat-card"><div class="bl-stat-label">Total Members</div><div class="bl-stat-num bl-stat-num--red"><?php echo $total_members; ?></div></div>
+            <div class="bl-stat-card"><div class="bl-stat-label">Upcoming Events</div><div class="bl-stat-num"><?php echo count( $upcoming_events ); ?></div></div>
+            <div class="bl-stat-card"><div class="bl-stat-label">Past Events</div><div class="bl-stat-num"><?php echo count( $past_events ); ?></div></div>
         </div>
 
         <p class="bl-crm-subtitle" style="margin-bottom:16px;">Click an event to view its registrations</p>
 
         <?php if ( $events ) : ?>
+        <?php foreach ( $sections as $section_title => $section_events ) : ?>
+        <h2 style="color:var(--bl-white,#fff);font-family:var(--bl-fd);font-size:20px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:28px 0 14px;"><?php echo esc_html( $section_title ); ?></h2>
+        <?php if ( ! $section_events ) : ?>
+            <p class="bl-crm-subtitle">None.</p>
+        <?php else : ?>
         <div class="bl-event-grid">
-            <?php foreach ( $events as $ev ) :
+            <?php foreach ( $section_events as $ev ) :
                 $ev_date  = function_exists( 'get_field' ) ? get_field( 'event_date', $ev->ID ) : '';
                 $fmt_date = $ev_date ? date( 'M j, Y', strtotime( $ev_date ) ) : 'Date TBD';
                 $counts   = $event_counts[ $ev->ID ] ?? null;
@@ -1411,10 +1458,16 @@ function blusiast_cms_dashboard() {
                             <div class="bl-event-card__stat-num"><?php echo $pend; ?></div>
                             <div class="bl-event-card__stat-label">Pending</div>
                         </div>
+                        <div class="bl-event-card__stat">
+                            <div class="bl-event-card__stat-num"><?php echo (int) ( $interest_counts[ $ev->ID ] ?? 0 ); ?></div>
+                            <div class="bl-event-card__stat-label">Interested</div>
+                        </div>
                     </div>
                 </a>
             <?php endforeach; ?>
         </div>
+        <?php endif; ?>
+        <?php endforeach; ?>
         <?php else : ?>
             <div class="bl-empty"><strong>No Events Yet</strong><a href="<?php echo esc_url( admin_url('post-new.php?post_type=bl_event') ); ?>" style="color:var(--bl-red);">Create your first event →</a></div>
         <?php endif; ?>
@@ -1457,6 +1510,11 @@ function blusiast_registrations_page() {
         $event_title = 'All Events';
     }
 
+    $interested = ( $filter_event_id && function_exists( 'blusiast_get_interested_people' ) )
+        ? blusiast_get_interested_people( $filter_event_id )
+        : [];
+    $can_email  = $filter_event_id && ( $registrations || $interested );
+
     $events     = get_posts( [ 'post_type' => 'bl_event', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC' ] );
     $export_url = admin_url( 'admin.php?page=blusiast-registrations&bl_export=1' . ( $filter_event_id ? '&event_id=' . $filter_event_id : '' ) );
     $ajax_url   = admin_url( 'admin-ajax.php' );
@@ -1483,7 +1541,7 @@ function blusiast_registrations_page() {
                 </select>
                 <?php endif; ?>
                 <a href="<?php echo esc_url( $export_url ); ?>" class="bl-btn-sm">↓ Export CSV</a>
-                <?php if ( $filter_event_id && $registrations ) : ?>
+                <?php if ( $can_email ) : ?>
                 <button type="button" class="bl-btn-sm bl-btn-email-blast" id="bl-email-blast-toggle"
                         data-event-id="<?php echo esc_attr( $filter_event_id ); ?>"
                         data-event-name="<?php echo esc_attr( $event_title ); ?>">
@@ -1492,7 +1550,7 @@ function blusiast_registrations_page() {
                 <?php endif; ?>
             </div>
 
-            <?php if ( $filter_event_id && $registrations ) : ?>
+            <?php if ( $can_email ) : ?>
             <!-- Email blast compose panel -->
             <div id="bl-email-blast-panel" style="display:none;">
                 <div class="bl-blast-panel">
@@ -1511,6 +1569,7 @@ function blusiast_registrations_page() {
                                 <label class="bl-blast-check"><input type="checkbox" name="bl_blast_status" value="pending" checked> <span class="bl-status bl-status--pending">Pending</span></label>
                                 <label class="bl-blast-check"><input type="checkbox" name="bl_blast_status" value="waitlist" checked> <span class="bl-status bl-status--waitlist">Waitlist</span></label>
                                 <label class="bl-blast-check"><input type="checkbox" name="bl_blast_status" value="cancelled"> <span class="bl-status bl-status--cancelled">Cancelled</span></label>
+                                <label class="bl-blast-check"><input type="checkbox" name="bl_blast_status" value="interested" <?php checked( ! $registrations ); ?>> <span class="bl-status bl-status--waitlist">★ Interested (<?php echo count( $interested ); ?>)</span></label>
                             </div>
                         </div>
                         <div class="bl-blast-row">
@@ -1688,6 +1747,37 @@ function blusiast_registrations_page() {
                 <div class="bl-empty"><strong>No Registrations Yet</strong>Sign-ups will appear here once visitors register.</div>
             <?php endif; ?>
         </div>
+
+        <?php if ( $filter_event_id ) : ?>
+        <!-- ── INTERESTED MEMBERS ── -->
+        <div class="bl-table-wrap" style="margin-top:24px;">
+            <div class="bl-table-toolbar">
+                <h2>★ Interested Members (<?php echo count( $interested ); ?>)</h2>
+            </div>
+            <?php if ( $interested ) : ?>
+            <table class="widefat striped" style="background:transparent;border:none;">
+                <thead>
+                    <tr>
+                        <th style="color:var(--bl-g1);">Name</th>
+                        <th style="color:var(--bl-g1);">Email</th>
+                        <th style="color:var(--bl-g1);">Saved On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ( $interested as $p ) : ?>
+                    <tr>
+                        <td style="color:var(--bl-white);"><?php echo esc_html( trim( $p->first_name . ' ' . $p->last_name ) ); ?></td>
+                        <td style="color:var(--bl-g2);"><?php echo esc_html( $p->email ); ?></td>
+                        <td style="color:var(--bl-g2);"><?php echo esc_html( date( 'M j, Y', strtotime( $p->created_at ) ) ); ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php else : ?>
+                <div class="bl-empty"><strong>No one yet</strong>Members who tap "I'm Interested" on this event will show up here.</div>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
 
 
         <!-- ── REMOVE CONFIRMATION MODAL ── -->
