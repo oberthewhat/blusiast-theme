@@ -16,7 +16,8 @@ $nph_cents_top= (int) get_post_meta( $event_id, 'nonpassholder_price_cents',   t
 $capacity     = function_exists('get_field') ? get_field('event_capacity',     $event_id) : '';
 $members_only = function_exists('get_field') ? get_field('event_members_only', $event_id) : false;
 $sold_out     = function_exists('get_field') ? get_field('event_sold_out',     $event_id) : false;
-$fmt          = blusiast_format_event_date( $date );
+$coming_soon  = function_exists('get_field') ? get_field('event_tickets_coming_soon', $event_id) : false;
+$fmt         = blusiast_format_event_date( $date );
 $has_tiers    = $ph_cents_top > 0 && $nph_cents_top > 0;
 $is_free      = $price_cents <= 0 && ! $has_tiers;
 
@@ -75,6 +76,8 @@ $btn_label  = $is_free ? 'Agree & Register Free' : 'Agree & Continue to Payment'
             <?php endif; ?>
             <?php if ( $sold_out ) : ?>
                 <span class="bl-badge bl-badge--white">Sold Out</span>
+            <?php elseif ( $coming_soon ) : ?>
+                <span class="bl-badge bl-badge--white">Tickets Coming Soon</span>
             <?php endif; ?>
         </div>
     </div>
@@ -192,6 +195,16 @@ $btn_label  = $is_free ? 'Agree & Register Free' : 'Agree & Continue to Payment'
                     <div style="font-size:48px;margin-bottom:16px;">🎟️</div>
                     <h2 class="bl-display-sm" style="color:var(--gray-1);margin-bottom:8px;">This event is sold out.</h2>
                     <p class="bl-body-md">Keep an eye on our social channels for future events.</p>
+                </div>
+
+                <?php elseif ( $coming_soon && ! $already_registered ) : ?>
+                <div class="event-signup-box" style="text-align:center;padding:48px 32px;">
+                    <div style="font-size:48px;margin-bottom:16px;">🎟️</div>
+                    <p class="bl-label" style="margin-bottom:8px;">Stay Tuned</p>
+                    <h2 class="bl-display-md" style="margin-bottom:12px;">Tickets Coming Soon</h2>
+                    <p class="bl-body-md" style="color:var(--gray-1);">
+                        Ticket sales for this event aren't open yet. Keep an eye on our social channels and your inbox — we'll announce as soon as tickets drop.
+                    </p>
                 </div>
 
                 <?php elseif ( ! is_user_logged_in() ) : ?>

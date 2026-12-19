@@ -20,6 +20,7 @@ $time         = function_exists( 'get_field' ) ? get_field( 'event_time' )      
 $reg_url      = function_exists( 'get_field' ) ? get_field( 'event_reg_url' )      : get_permalink();
 $members_only = function_exists( 'get_field' ) ? get_field( 'event_members_only' ) : false;
 $sold_out     = function_exists( 'get_field' ) ? get_field( 'event_sold_out' )     : false;
+$coming_soon  = function_exists( 'get_field' ) ? get_field( 'event_tickets_coming_soon' ) : false;
 $fmt          = blusiast_format_event_date( $date );
 $excerpt      = get_the_excerpt();
 
@@ -34,6 +35,8 @@ if ( $candidates ) {
     $price   = ( $ph_cents && $nph_cents && $ph_cents !== $nph_cents )
         ? 'From $' . number_format( $dollars, 2 )
         : '$' . number_format( $dollars, 2 );
+} elseif ( $coming_soon ) {
+    $price = 'Price TBA';
 } else {
     $price = 'Free';
 }
@@ -123,6 +126,8 @@ if ( $date ) {
                 <div class="next-event__actions">
                     <?php if ( $sold_out ) : ?>
                         <span class="bl-btn bl-btn--ghost" aria-disabled="true"><?php esc_html_e( 'Sold Out', 'blusiast' ); ?></span>
+                    <?php elseif ( $coming_soon ) : ?>
+                        <span class="bl-btn bl-btn--ghost" aria-disabled="true"><?php esc_html_e( 'Tickets Coming Soon', 'blusiast' ); ?></span>
                     <?php elseif ( $reg_url ) : ?>
                         <a href="<?php echo esc_url( $reg_url ); ?>" class="bl-btn bl-btn--primary">
                             <?php esc_html_e( 'Register & Pay', 'blusiast' ); ?>

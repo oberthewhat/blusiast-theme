@@ -281,6 +281,7 @@ function blusiast_register_acf_fields() {
             [ 'key' => 'field_event_capacity',  'label' => 'Capacity',            'name' => 'event_capacity',  'type' => 'number',       'placeholder' => '50' ],
             [ 'key' => 'field_event_members',   'label' => 'Members Only?',       'name' => 'event_members_only', 'type' => 'true_false', 'ui' => 1 ],
             [ 'key' => 'field_event_sold_out',  'label' => 'Sold Out?',           'name' => 'event_sold_out',  'type' => 'true_false',   'ui' => 1 ],
+            [ 'key' => 'field_event_tickets_coming_soon', 'label' => 'Tickets Coming Soon?', 'name' => 'event_tickets_coming_soon', 'type' => 'true_false', 'ui' => 1, 'instructions' => 'Turn on to show the event and its pricing, but replace the ticket purchase section with a "Tickets Coming Soon" message. Turn off when ticket sales open.' ],
 
         ],
         'location' => [ [ [ 'param' => 'post_type', 'operator' => '==', 'value' => 'bl_event' ] ] ],

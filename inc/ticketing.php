@@ -232,6 +232,10 @@ function blusiast_rest_buy_ticket( WP_REST_Request $req ) {
         return new WP_REST_Response( [ 'error' => 'Event not found.' ], 404 );
     }
 
+    if ( get_post_meta( $event_id, 'event_tickets_coming_soon', true ) ) {
+        return new WP_REST_Response( [ 'error' => 'Tickets for this event are not on sale yet.' ], 403 );
+    }
+
     global $wpdb;
     $reg_table = $wpdb->prefix . 'bl_event_registrations';
 
