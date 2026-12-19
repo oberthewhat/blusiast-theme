@@ -80,7 +80,16 @@ $btn_label  = $is_free ? 'Agree & Register Free' : 'Agree & Continue to Payment'
                 <span class="bl-badge bl-badge--white">Tickets Coming Soon</span>
             <?php endif; ?>
         </div>
-        <?php if ( function_exists( 'blusiast_interest_button' ) ) blusiast_interest_button( $event_id ); ?>
+        <div class="bl-interest">
+            <?php if ( function_exists( 'blusiast_interest_button' ) ) blusiast_interest_button( $event_id, [ 'wrap' => false, 'show_count' => false ] ); ?>
+            <?php if ( function_exists( 'blusiast_add_to_calendar_button' ) ) blusiast_add_to_calendar_button( $event_id ); ?>
+            <?php if ( function_exists( 'blusiast_interest_count' ) ) :
+                $ic = blusiast_interest_count( $event_id ); ?>
+                <span class="bl-interest-count" data-event-id="<?php echo (int) $event_id; ?>"<?php echo $ic ? '' : ' style="display:none;"'; ?>>
+                    <?php echo esc_html( sprintf( _n( '%d member interested', '%d members interested', $ic, 'blusiast' ), $ic ) ); ?>
+                </span>
+            <?php endif; ?>
+        </div>
     </div>
 </div>
 
@@ -345,9 +354,14 @@ $btn_label  = $is_free ? 'Agree & Register Free' : 'Agree & Continue to Payment'
                     </div>
                     <?php endif; ?>
 
-                    <a href="<?php echo esc_url( $portal_url ); ?>" class="bl-btn bl-btn--outline" style="width:100%;justify-content:center;margin-bottom:28px;">
+                    <a href="<?php echo esc_url( $portal_url ); ?>" class="bl-btn bl-btn--outline" style="width:100%;justify-content:center;margin-bottom:12px;">
                         View My Member ID Card <?php blusiast_icon('arrow-right'); ?>
                     </a>
+                    <?php if ( function_exists( 'blusiast_add_to_calendar_button' ) ) : ?>
+                    <div style="text-align:center;margin-bottom:28px;">
+                        <?php blusiast_add_to_calendar_button( $event_id, [ 'align' => 'center' ] ); ?>
+                    </div>
+                    <?php endif; ?>
 
                     <!-- Bring someone along -->
                     <div style="margin-bottom:20px;">

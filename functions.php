@@ -756,6 +756,7 @@ require_once BLUSIAST_DIR . '/inc/black-history.php';
 require_once BLUSIAST_DIR . '/inc/sso.php';
 require_once BLUSIAST_DIR . '/inc/ticketing.php';
 require_once BLUSIAST_DIR . '/inc/event-interest.php';
+require_once BLUSIAST_DIR . '/inc/event-calendar.php';
 
 function blusiast_customize_register( $wp_customize ) {
     $wp_customize->add_section( 'blusiast_branding', [
