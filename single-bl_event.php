@@ -215,7 +215,10 @@ $btn_label  = $is_free ? 'Agree & Register Free' : 'Agree & Continue to Payment'
                     <p class="bl-body-md" style="color:var(--gray-1);">
                         Ticket sales for this event aren't open yet. Tap <strong style="color:var(--white);">I'm Interested</strong> to save it to your member dashboard and we'll keep you posted when tickets drop.
                     </p>
-                    <?php if ( function_exists( 'blusiast_interest_button' ) ) blusiast_interest_button( $event_id, [ 'show_count' => false, 'style' => 'justify-content:center;margin-top:20px;' ] ); ?>
+                    <div class="bl-interest" style="justify-content:center;margin-top:20px;">
+                        <?php if ( function_exists( 'blusiast_interest_button' ) ) blusiast_interest_button( $event_id, [ 'wrap' => false, 'show_count' => false ] ); ?>
+                        <?php if ( function_exists( 'blusiast_add_to_calendar_button' ) ) blusiast_add_to_calendar_button( $event_id, [ 'align' => 'center' ] ); ?>
+                    </div>
                 </div>
 
                 <?php elseif ( ! is_user_logged_in() ) : ?>

@@ -177,6 +177,9 @@ $is_coaster = ( $post_type === 'bl_coaster' );
                                     if ( ! $is_past && function_exists( 'blusiast_interest_button' ) ) {
                                         blusiast_interest_button( get_the_ID(), [ 'wrap' => false, 'show_count' => false ] );
                                     }
+                                    if ( ! $is_past && function_exists( 'blusiast_add_to_calendar_button' ) ) {
+                                        blusiast_add_to_calendar_button( get_the_ID(), [ 'up' => true ] );
+                                    }
                                     ?>
                                 </div>
 

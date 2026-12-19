@@ -201,7 +201,8 @@ function blusiast_serve_ics() {
 // ─────────────────────────────────────────
 
 function blusiast_add_to_calendar_button( $event_id, $args = [] ) {
-    $args = wp_parse_args( $args, [ 'class' => '', 'align' => 'left' ] );
+    $args = wp_parse_args( $args, [ 'class' => '', 'align' => 'left', 'up' => false ] );
+    if ( $args['up'] ) $args['class'] .= ' bl-cal--up';
     $google = blusiast_google_calendar_url( $event_id );
     if ( ! $google ) return; // no date set yet
 
@@ -217,6 +218,8 @@ function blusiast_add_to_calendar_button( $event_id, $args = [] ) {
         .bl-cal__menu{position:absolute;top:calc(100% + 6px);left:0;z-index:50;min-width:210px;background:var(--surface-1,#111);border:1px solid var(--surface-3,#333);border-radius:10px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.5);text-align:left;}
         .bl-cal--right .bl-cal__menu{left:auto;right:0;}
         .bl-cal--center .bl-cal__menu{left:50%;transform:translateX(-50%);}
+        .bl-cal--up .bl-cal__menu{top:auto;bottom:calc(100% + 6px);}
+        .event-card:has(.bl-cal[open]){overflow:visible;}
         .bl-cal__menu a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;color:var(--white,#fff);font-size:14px;font-weight:600;text-decoration:none;}
         .bl-cal__menu a:hover{background:var(--surface-2,#1a1a1a);}
         </style>
