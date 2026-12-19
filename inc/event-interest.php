@@ -184,14 +184,25 @@ function blusiast_toggle_interest() {
 /**
  * Echo the "Interested" button for an event.
  * Logged-out visitors get a link to sign in instead.
+ *
+ * @param int   $event_id
+ * @param array $args {
+ *     @type bool   $wrap        Wrap in a .bl-interest div (default true).
+ *     @type bool   $show_count  Show "N members interested" (default true).
+ *     @type string $style       Extra inline style for the wrapper.
+ * }
  */
-function blusiast_interest_button( $event_id ) {
-    $count = blusiast_interest_count( $event_id );
+function blusiast_interest_button( $event_id, $args = [] ) {
+    $args = wp_parse_args( $args, [ 'wrap' => true, 'show_count' => true, 'style' => '' ] );
+
+    $count = $args['show_count'] ? blusiast_interest_count( $event_id ) : 0;
     $label_count = $count
         ? sprintf( _n( '%d member interested', '%d members interested', $count, 'blusiast' ), $count )
         : '';
 
-    echo '<div class="bl-interest">';
+    if ( $args['wrap'] ) {
+        echo '<div class="bl-interest"' . ( $args['style'] ? ' style="' . esc_attr( $args['style'] ) . '"' : '' ) . '>';
+    }
 
     if ( is_user_logged_in() ) {
         $on = blusiast_is_interested( $event_id );
@@ -215,14 +226,16 @@ function blusiast_interest_button( $event_id ) {
         );
     }
 
-    printf(
-        '<span class="bl-interest-count" data-event-id="%d"%s>%s</span>',
-        (int) $event_id,
-        $count ? '' : ' style="display:none;"',
-        esc_html( $label_count )
-    );
+    if ( $args['show_count'] ) {
+        printf(
+            '<span class="bl-interest-count" data-event-id="%d"%s>%s</span>',
+            (int) $event_id,
+            $count ? '' : ' style="display:none;"',
+            esc_html( $label_count )
+        );
+    }
 
-    echo '</div>';
+    if ( $args['wrap'] ) echo '</div>';
 }
 
 
@@ -233,7 +246,7 @@ function blusiast_interest_button( $event_id ) {
 add_action( 'wp_footer', 'blusiast_interest_assets' );
 
 function blusiast_interest_assets() {
-    if ( ! is_singular( 'bl_event' ) && ! is_page( 'member-portal' ) ) return;
+    if ( ! is_singular( 'bl_event' ) && ! is_page( 'member-portal' ) && ! is_post_type_archive( 'bl_event' ) ) return;
     ?>
     <style>
     .bl-interest{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;}
@@ -267,13 +280,17 @@ function blusiast_interest_assets() {
                     var row = btn.closest('[data-interest-row]');
                     if (row && !res.data.interested) { row.remove(); return; }
 
+                    // Update every button for this event on the page (e.g. hero + ticket box)
                     var on = res.data.interested;
-                    btn.classList.toggle('is-on', on);
-                    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-                    var icon  = btn.querySelector('.bl-interest-btn__icon');
-                    var label = btn.querySelector('.bl-interest-btn__label');
-                    if (icon)  icon.textContent  = on ? '★' : '☆';
-                    if (label) label.textContent = on ? 'Interested' : "I'm Interested";
+                    document.querySelectorAll('button.bl-interest-btn[data-event-id="'+eventId+'"]').forEach(function(b){
+                        if (b.closest('[data-interest-row]')) return;
+                        b.classList.toggle('is-on', on);
+                        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                        var icon  = b.querySelector('.bl-interest-btn__icon');
+                        var label = b.querySelector('.bl-interest-btn__label');
+                        if (icon)  icon.textContent  = on ? '★' : '☆';
+                        if (label) label.textContent = on ? 'Interested' : "I'm Interested";
+                    });
 
                     document.querySelectorAll('.bl-interest-count[data-event-id="'+eventId+'"]').forEach(function(el){
                         var c = res.data.count;

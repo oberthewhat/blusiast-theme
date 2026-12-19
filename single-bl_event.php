@@ -204,8 +204,9 @@ $btn_label  = $is_free ? 'Agree & Register Free' : 'Agree & Continue to Payment'
                     <p class="bl-label" style="margin-bottom:8px;">Stay Tuned</p>
                     <h2 class="bl-display-md" style="margin-bottom:12px;">Tickets Coming Soon</h2>
                     <p class="bl-body-md" style="color:var(--gray-1);">
-                        Ticket sales for this event aren't open yet. Keep an eye on our social channels and your inbox — we'll announce as soon as tickets drop.
+                        Ticket sales for this event aren't open yet. Tap <strong style="color:var(--white);">I'm Interested</strong> to save it to your member dashboard and we'll keep you posted when tickets drop.
                     </p>
+                    <?php if ( function_exists( 'blusiast_interest_button' ) ) blusiast_interest_button( $event_id, [ 'show_count' => false, 'style' => 'justify-content:center;margin-top:20px;' ] ); ?>
                 </div>
 
                 <?php elseif ( ! is_user_logged_in() ) : ?>

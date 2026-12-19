@@ -171,6 +171,13 @@ $is_coaster = ( $post_type === 'bl_coaster' );
                                     <a href="<?php the_permalink(); ?>" class="bl-btn bl-btn--ghost">
                                         <?php esc_html_e( 'Event Details', 'blusiast' ); ?>
                                     </a>
+                                    <?php
+                                    $last_day = ( function_exists( 'get_field' ) ? get_field( 'event_end_date' ) : '' ) ?: $date;
+                                    $is_past  = $last_day && date( 'Y-m-d', strtotime( $last_day ) ) < current_time( 'Y-m-d' );
+                                    if ( ! $is_past && function_exists( 'blusiast_interest_button' ) ) {
+                                        blusiast_interest_button( get_the_ID(), [ 'wrap' => false, 'show_count' => false ] );
+                                    }
+                                    ?>
                                 </div>
 
                             </div><!-- /.event-card__info -->
